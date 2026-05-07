@@ -1,4 +1,4 @@
-// Type definitions for TVX Plugin UX v0.0.78.1 (Module)
+// Type definitions for TVX Plugin UX v0.0.79.1 (Module)
 // Project: https://msx.benzac.de/info/
 // Definitions by: Benjamin Zachey
 
@@ -14,6 +14,16 @@ declare interface MSXStart extends AnyObject {
     version: string;
     parameter: string;
     welcome?: string;
+    launcher?: MSXLauncher;
+}
+
+/** MSX - Launcher Object
+ * @see: {@link https://msx.benzac.de/wiki/index.php?title=Start_Object}
+*/
+declare interface MSXLauncher extends AnyObject {
+    icon?: string;
+    image?: string;
+    color?: string;
 }
 
 /** MSX - Menu Root Object
@@ -127,6 +137,8 @@ declare interface MSXContentRoot extends AnyObject {
     options?: MSXContentPage | MSXContentRoot;
     caption?: string;
     captionUnderlay?: MSXContentCaptionUnderlay;
+    navigationOffset?: number;
+    navigationSpan?: number;
 }
 
 /** MSX - Content Root Type
@@ -166,6 +178,8 @@ declare interface MSXContentPage extends AnyObject {
     options?: MSXContentPage | MSXContentRoot;
     caption?: string;
     captionUnderlay?: MSXContentCaptionUnderlay;
+    navigationOffset?: number;
+    navigationSpan?: number;
 }
 
 /** MSX - Content Item Object
@@ -807,6 +821,7 @@ declare interface MSXAttachedDictionary extends MSXAttachedData {
 declare interface MSXAttachedDictionaryContainer {
     name: string;
     version: string;
+    language: string;
     size: number;
     properties: MSXDictionaryProperties;
 }
@@ -982,7 +997,7 @@ declare interface TVXDateFormatter {
     toTimeDayLongStr(date: Date | number): string;
     toDayStr(date: Date | number): string;
     toDayLongStr(date: Date | number): string;
-    toDayFullStr(date: Date | number): string;    
+    toDayFullStr(date: Date | number): string;
     toDayTimeStr(date: Date | number): string;
     toDayTimeLongStr(date: Date | number): string;
     toDayTimeFullStr(date: Date | number): string;
