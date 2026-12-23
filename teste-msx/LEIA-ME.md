@@ -1,31 +1,23 @@
-# Vendata Xtream Teste (app de teste MSX)
+# Vendata Xtream (app MSX integrado ao painel)
 
-App de teste mínimo para validar, na TV, o fluxo Xtream: digitar a URL do painel, listar categorias, listar canais e tocar um canal. Não é produção.
+## Como funciona
+1. Ao abrir, o app mostra o **MAC** e o **código de 6 dígitos** do aparelho. Os dois ficam guardados na TV.
+2. O app consulta o painel em `/api/device`, enviando o MAC e o código.
+3. Na primeira vez, o aparelho aparece no painel como **pendente**.
+4. No painel, o administrador cadastra a **lista** (URL `get.php` do fornecedor), informa o **código** do aparelho para validar, define a **validade** e ativa o aparelho.
+5. Na próxima consulta (botão **Atualizar**), o painel devolve a lista e o app mostra as categorias e os canais.
 
-## Instalação (somente em pasta de teste)
-1. Envie os arquivos para `public_html/msx-xtream/` no Hostinger. Não use `/msx/`, que é a produção.
-2. Confira que estes arquivos ficaram acessíveis:
-   - https://player.vendatasistemas.com.br/msx-xtream/start.json
-   - https://player.vendatasistemas.com.br/msx-xtream/boot.json
-   - https://player.vendatasistemas.com.br/msx-xtream/index.html
-3. Na TV, abra o app pela URL de `start.json` (mesmo método usado no diagnóstico).
+## Passos para o administrador
+- No painel, abra o aparelho pelo MAC.
+- Cadastre a lista (URL `get.php?username=...&password=...&type=m3u_plus&output=hls`).
+- Informe o código de 6 dígitos mostrado na TV, no campo de ativação.
+- Defina a validade e marque como ativo.
 
-## Uso
-- Digite a URL completa, por exemplo `http://HOST/get.php?username=USUARIO&password=SENHA`, usando o teclado da tela.
-- `ABC` alterna maiúsculas; `Apagar` remove o último caractere.
-- `Conectar` valida a conta e lista as categorias.
-- Escolha uma categoria, depois um canal. O canal é aberto no player nativo da TV.
+## Upload (somente pasta de teste)
+- Envie a pasta `msx-xtream/` para `public_html/` no Hostinger. Não use `/msx/`, que é a produção.
+- Parâmetro de início para o MSX: `https://player.vendatasistemas.com.br/msx-xtream/start.json`
 
-## O que observar
-- Se aparecer "falha de rede, CORS, conteúdo misto ou certificado" logo após Conectar, o problema está na comunicação da página HTTPS com o painel HTTP. Anote a mensagem e a marca/modelo da TV.
-- Se a autenticação passar e as categorias aparecerem, o fluxo Xtream funciona na TV.
-- Se o canal abrir, anote se o vídeo começou e quanto tempo levou.
-
-## Privacidade
-- A URL e a senha ficam só na memória do app. Nada é gravado na TV nem no servidor.
-- Após os testes, apague a pasta `msx-xtream/` do servidor e troque a senha de teste.
-
-## Identificação do aparelho
-- Na primeira abertura, o app gera um MAC fixo (`02:XX:XX:XX:XX:XX`) e um código de 6 dígitos. Os dois ficam salvos no armazenamento local da TV e aparecem na tela inicial.
-- Cadastre o MAC e o código no painel para validar o aparelho.
-- Se o armazenamento local não estiver disponível na TV, o MAC muda a cada abertura. Nesse caso, a tela mostra um aviso (na página de PC) e o cadastro não vale.
+## Limites conhecidos
+- Se o fornecedor usar `http://`, o navegador pode bloquear a chamada da lista (conteúdo misto). É o principal ponto a validar na TV.
+- Se o armazenamento local da TV não funcionar, o MAC e o código mudam a cada abertura e o cadastro não vale.
+- O painel limita tentativas: muitas consultas seguidas retornam "Muitas tentativas".
