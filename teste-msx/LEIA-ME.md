@@ -24,3 +24,8 @@ App de teste mínimo para validar, na TV, o fluxo Xtream: digitar a URL do paine
 ## Privacidade
 - A URL e a senha ficam só na memória do app. Nada é gravado na TV nem no servidor.
 - Após os testes, apague a pasta `msx-xtream/` do servidor e troque a senha de teste.
+
+## Identificação do aparelho
+- Na primeira abertura, o app gera um MAC fixo (`02:XX:XX:XX:XX:XX`) e um código de 6 dígitos. Os dois ficam salvos no armazenamento local da TV e aparecem na tela inicial.
+- Cadastre o MAC e o código no painel para validar o aparelho.
+- Se o armazenamento local não estiver disponível na TV, o MAC muda a cada abertura. Nesse caso, a tela mostra um aviso (na página de PC) e o cadastro não vale.

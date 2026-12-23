@@ -8,6 +8,24 @@ var UPPER="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 var QUICK=["/","?","&","=",".","-","_",":"];
 var ALLOWED=LETTERS+UPPER+QUICK.join("");
 var PER_PAGE=5;
+/* Identidade do aparelho: MAC fixo e código de 6 dígitos, guardados na primeira abertura.
+ * MAC com bit de endereço local (02:), gerado aleatoriamente. Não usa prefixo de fabricante. */
+var DEVICE_KEY="vendata_device_v1";
+function randHex(){var b=[],i,c=null;try{c=global.crypto||global.msCrypto;}catch(e){}
+ if(c&&c.getRandomValues){var a=new Uint8Array(5);c.getRandomValues(a);for(i=0;i<5;i++)b.push(a[i]);}
+ else{for(i=0;i<5;i++)b.push(Math.floor(Math.random()*256));}
+ return b;}
+function hex2(n){var s=n.toString(16).toUpperCase();return s.length<2?"0"+s:s;}
+function newDevice(){var r=randHex(),mac="02:"+r.map(hex2).join(":"),code=String(100000+Math.floor(Math.random()*900000));return {mac:mac,code:code};}
+function loadDevice(){
+ var d=null,saved=false;
+ try{var raw=global.localStorage.getItem(DEVICE_KEY);if(raw){d=JSON.parse(raw);}}catch(e){d=null;}
+ if(d&&/^02(:[0-9A-F]{2}){5}$/.test(d.mac)&&/^\d{6}$/.test(d.code))return {device:d,saved:true};
+ d=newDevice();
+ try{global.localStorage.setItem(DEVICE_KEY,JSON.stringify(d));saved=true;}catch(e){saved=false;}
+ return {device:d,saved:saved};
+}
+var DEV=loadDevice();
 var st={url:"",upper:false,view:"home",page:0,cats:[],chans:[],catName:"",msg:"",busy:false};
 
 /* Mesma regra de xtream.ts: scheme, host, user e pass da URL digitada. */
@@ -82,7 +100,7 @@ function clampPage(n){var pages=pageCount(n);if(st.page>=pages)st.page=pages-1;i
 
 function homePage(){
  var items=[],i,k,label,src=LETTERS;
- items.push(note("hdr","0,0,12,1",st.busy?"Aguarde":"Digite a URL do painel",st.msg||tail(st.url)));
+ items.push(note("hdr","0,0,12,1","MAC "+DEV.device.mac+" • código "+DEV.device.code,st.busy?"Aguarde...":(st.msg||"Digite a URL do painel: "+tail(st.url))));
  items.push(control("f_url","0,1,10,1","URL: "+tail(st.url),"","interaction:commit",{op:"noop"}));
  items.push(control("shift","10,1,2,1",st.upper?"abc":"ABC","","interaction:commit",{op:"shift"}));
  for(i=0;i<Math.min(src.length,36);i++){
