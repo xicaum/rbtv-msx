@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendata Xtream Teste (PC)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<style>
+:root{--bg:#f4f6f8;--fg:#1d2630;--card:#fff;--line:#d6dde4;--accent:#1769aa;--warn:#a33}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12171d;--fg:#e8edf2;--card:#1b232c;--line:#2e3a46;--accent:#4aa3e8;--warn:#f08a8a}}
+:root[data-theme="dark"]{--bg:#12171d;--fg:#e8edf2;--card:#1b232c;--line:#2e3a46;--accent:#4aa3e8;--warn:#f08a8a}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+input[type=text]{width:100%;box-sizing:border-box;padding:10px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:8px 12px;margin:4px 4px 4px 0;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+ul{list-style:none;padding:0;margin:0}
+li{border-bottom:1px solid var(--line)}
+li button{width:100%;text-align:left;margin:0;border:0;border-radius:0;background:transparent}
+.msg{white-space:pre-wrap;word-break:break-all;font-size:13px}
+.err{color:var(--warn)}
+video{width:100%;background:#000;border-radius:6px;margin-top:8px}
+.muted{color:var(--line);font-size:13px}
+</style></head>
+<body>
+<h1>Vendata Xtream Teste (PC)</h1>
+
+<div class="box">
+  <label for="url">URL do painel (get.php com username e password)</label>
+  <input type="text" id="url" placeholder="http://HOST/get.php?username=USUARIO&amp;password=SENHA" autocomplete="off" spellcheck="false">
+  <div style="margin-top:8px"><button id="conn" class="primary">Conectar</button> <button id="clr">Limpar</button></div>
+  <div id="status" class="msg"></div>
+</div>
+
+<div class="box" id="catsBox" hidden>
+  <strong>Categorias</strong>
+  <ul id="cats"></ul>
+</div>
+
+<div class="box" id="chansBox" hidden>
+  <strong id="chansTitle">Canais</strong>
+  <ul id="chans"></ul>
+</div>
+
+<div class="box" id="playBox" hidden>
+  <strong id="playTitle"></strong>
+  <video id="video" controls playsinline></video>
+  <div id="playMsg" class="msg"></div>
+</div>
+
+<div class="box muted">
+  Página local (file://) para evitar conteúdo misto. A URL e a senha ficam só na memória desta página.
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var cur=null;
+var hls=null;
+
+/* Mesma regra de xtream.ts e app.js. */
+function parseUrl(u){
+  var m=/^(https?):\/\/([^\/?#]+)\/?([^?#]*)\?(.*)$/i.exec(String(u||"").trim());
+  if(!m)return null;
+  var q={},parts=m[4].split("&"),i,kv,k;
+  for(i=0;i<parts.length;i++){kv=parts[i];k=kv.indexOf("=");
+    if(k>0){try{q[decodeURIComponent(kv.slice(0,k))]=decodeURIComponent(kv.slice(k+1));}catch(e){return null;}}}
+  if(!q.username||!q.password)return null;
+  return {scheme:m[1].toLowerCase(),host:m[2],user:q.username,pass:q.password};
+}
+function api(p,extra){return p.scheme+"://"+p.host+"/player_api.php?username="+encodeURIComponent(p.user)+"&password="+encodeURIComponent(p.pass)+(extra||"");}
+function liveUrl(p,id){return p.scheme+"://"+p.host+"/live/"+encodeURIComponent(p.user)+"/"+encodeURIComponent(p.pass)+"/"+encodeURIComponent(id)+".m3u8";}
+function setStatus(t,err){var s=$("status");s.textContent=t;s.className="msg"+(err?" err":"");}
+
+function getJson(url,cb){
+  var x=new XMLHttpRequest();
+  x.open("GET",url,true);x.timeout=20000;
+  x.onload=function(){
+    var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
+    if(x.status===200&&j!==null)return cb({ok:true,json:j});
+    cb({ok:false,error:"HTTP "+x.status+(j===null?" sem JSON válido":"")});
+  };
+  x.onerror=function(){cb({ok:false,error:"falha de rede ou CORS (veja o console do navegador, F12)"});};
+  x.ontimeout=function(){cb({ok:false,error:"tempo esgotado"});};
+  x.send(null);
+}
+
+$("conn").onclick=function(){
+  var p=parseUrl($("url").value);
+  if(!p){setStatus("URL inválida. Use http://host/get.php?username=USUARIO&password=SENHA",true);return;}
+  cur=p;setStatus("Conectando...");
+  $("catsBox").hidden=true;$("chansBox").hidden=true;$("playBox").hidden=true;
+  getJson(api(p,""),function(r){
+    if(!r.ok){setStatus("Falha na autenticação: "+r.error,true);return;}
+    var ui=r.json.user_info||{};
+    if(String(ui.auth)!=="1"){setStatus("Conta não autorizada (auth="+ui.auth+", status="+ui.status+")",true);return;}
+    setStatus("Autenticado: status "+ui.status+", conexões máx "+ui.max_connections+". Carregando categorias...");
+    getJson(api(p,"&action=get_live_categories"),function(r2){
+      if(!r2.ok){setStatus("Categorias: "+r2.error,true);return;}
+      var cats=Array.isArray(r2.json)?r2.json:[];
+      setStatus("Conectado: "+cats.length+" categorias.");
+      var ul=$("cats");ul.innerHTML="";
+      cats.forEach(function(c){
+        var li=document.createElement("li"),b=document.createElement("button");
+        b.textContent=c.category_name||("Categoria "+c.category_id);
+        b.onclick=function(){openCat(c);};
+        li.appendChild(b);ul.appendChild(li);
+      });
+      $("catsBox").hidden=false;
+    });
+  });
+};
+
+function openCat(c){
+  $("chansTitle").textContent="Canais: "+(c.category_name||c.category_id);
+  getJson(api(cur,"&action=get_live_streams&category_id="+encodeURIComponent(c.category_id)),function(r){
+    if(!r.ok){setStatus("Canais: "+r.error,true);return;}
+    var chans=Array.isArray(r.json)?r.json:[];
+    var ul=$("chans");ul.innerHTML="";
+    chans.forEach(function(ch){
+      var li=document.createElement("li"),b=document.createElement("button");
+      b.textContent=(ch.name||("Canal "+ch.stream_id));
+      b.onclick=function(){play(ch);};
+      li.appendChild(b);ul.appendChild(li);
+    });
+    $("chansBox").hidden=false;
+    if(!chans.length)setStatus("Esta categoria não tem canais.",false);
+  });
+}
+
+function play(ch){
+  var url=liveUrl(cur,ch.stream_id),v=$("video");
+  $("playBox").hidden=false;$("playTitle").textContent=ch.name||("Canal "+ch.stream_id);
+  $("playMsg").textContent="URL: "+url;$("playMsg").className="msg";
+  if(hls){hls.destroy();hls=null;}
+  if(window.Hls&&Hls.isSupported()){
+    hls=new Hls();hls.loadSource(url);hls.attachMedia(v);
+    hls.on(Hls.Events.ERROR,function(e,d){$("playMsg").textContent="Erro HLS: "+d.type+" / "+d.details+"\nURL: "+url;$("playMsg").className="msg err";});
+    hls.on(Hls.Events.MANIFEST_PARSED,function(){v.play();});
+  }else if(v.canPlayType("application/vnd.apple.mpegurl")){
+    v.src=url;v.play();
+  }else{
+    $("playMsg").textContent="Este navegador não toca HLS.\nURL: "+url;$("playMsg").className="msg err";
+  }
+  v.onerror=function(){$("playMsg").textContent="Falha ao abrir o canal (código "+(v.error?v.error.code:"?")+").\nURL: "+url;$("playMsg").className="msg err";};
+}
+
+$("clr").onclick=function(){
+  $("url").value="";setStatus("");
+  $("catsBox").hidden=true;$("chansBox").hidden=true;$("playBox").hidden=true;
+  if(hls){hls.destroy();hls=null;}
+  $("video").removeAttribute("src");$("video").load();
+};
+}());
+</script>
+</body></html>
