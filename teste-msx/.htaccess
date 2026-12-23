@@ -1,14 +1,16 @@
+# Permite carregar o app dentro do emulador MSX (iframe) e de outros domínios.
 <IfModule mod_mime.c>
  AddType application/json .json
  AddType application/javascript .js
 </IfModule>
 <IfModule mod_headers.c>
- <FilesMatch "\.json$">
-  Header always set Access-Control-Allow-Origin "*"
+ Header always unset X-Frame-Options
+ Header always unset Content-Security-Policy
+ Header always unset Cross-Origin-Resource-Policy
+ Header always unset Cross-Origin-Embedder-Policy
+ Header always set Access-Control-Allow-Origin "*"
+ <FilesMatch "\.(json|html|js)$">
+  Header always set Cross-Origin-Resource-Policy "cross-origin"
   Header always set Cache-Control "no-cache, no-store"
- </FilesMatch>
- <FilesMatch "\.(html|js)$">
-  Header always set Cache-Control "no-cache"
-  Header always unset X-Frame-Options
  </FilesMatch>
 </IfModule>
