@@ -10,6 +10,8 @@ var APP_VERSION="MSX-Xtream 0.2.0";
 var PER_PAGE=5;
 /* Teste direto (sem o painel): preencha somente no pacote de teste, nunca no repositório. */
 var DIRECT_LIST="";
+/* Relay (repassador HTTPS -> HTTP). Ex.: https://relay.seudominio.com . Vazio = chamada direta ao fornecedor. */
+var RELAY="";
 
 /* Identidade do aparelho: MAC fixo (02:, endereço local) e código de 6 dígitos, guardados na primeira abertura. */
 var DEVICE_KEY="vendata_device_v1";
@@ -40,7 +42,7 @@ function parseUrl(u){
  if(!q.username||!q.password)return null;
  return {scheme:m[1].toLowerCase(),host:m[2],user:q.username,pass:q.password};
 }
-function api(p,extra){return p.scheme+"://"+p.host+"/player_api.php?username="+encodeURIComponent(p.user)+"&password="+encodeURIComponent(p.pass)+(extra||"");}
+function api(p,extra){if(RELAY)return RELAY+"/player_api?h="+encodeURIComponent(p.host)+"&username="+encodeURIComponent(p.user)+"&password="+encodeURIComponent(p.pass)+(extra||"");return p.scheme+"://"+p.host+"/player_api.php?username="+encodeURIComponent(p.user)+"&password="+encodeURIComponent(p.pass)+(extra||"");}
 function clean(s,n){return String(s==null?"":s).replace(/[\u0000-\u001f]/g," ").slice(0,n||120);}
 function action(id){return "content:request:interaction:"+id+"@"+PLUGIN;}
 function go(id){global.TVXInteractionPlugin.executeAction(action(id));}
