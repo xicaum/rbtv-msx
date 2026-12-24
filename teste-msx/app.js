@@ -4,10 +4,12 @@
  * O MAC e o código ficam guardados no aparelho; não há senha digitada na TV. */
 (function(global){
 "use strict";
-var PLUGIN="https://player.vendatasistemas.com.br/msx-xtream/index.html?v=2";
+var PLUGIN="https://player.vendatasistemas.com.br/msx-xtream/index.html?v=3";
 var PANEL="https://player.vendatasistemas.com.br/api/device";
 var APP_VERSION="MSX-Xtream 0.2.0";
 var PER_PAGE=5;
+/* Teste direto (sem o painel): preencha somente no pacote de teste, nunca no repositório. */
+var DIRECT_LIST="";
 
 /* Identidade do aparelho: MAC fixo (02:, endereço local) e código de 6 dígitos, guardados na primeira abertura. */
 var DEVICE_KEY="vendata_device_v1";
@@ -87,6 +89,11 @@ function postJson(url,body,headers,cb){
 
 /* 1) Identifica o aparelho no painel. Primeira chamada registra o aparelho como pendente. */
 function checkPanel(){
+ if(DIRECT_LIST){
+  var dp=parseUrl(DIRECT_LIST);
+  if(!dp){st.status="erro";st.msg="Lista direta inválida.";return reload();}
+  st.expiry="";st.creds=dp;st.status="ativo";st.msg="Teste direto (sem painel)";reload();loadCategories();return;
+ }
  st.busy=true;st.status="checando";st.msg="Conectando ao painel...";st.creds=null;reload();
  postJson(PANEL,{version:APP_VERSION},{"X-Vendata-Device":DEV.device.mac,"X-Vendata-Code":DEV.device.code},function(r){
   st.busy=false;
