@@ -1,0 +1,4 @@
+# Permite só este arquivo PHP do relay (a regra da raiz bloqueia outros .php).
+<FilesMatch "^player\.php$">
+  Require all granted
+</FilesMatch>
