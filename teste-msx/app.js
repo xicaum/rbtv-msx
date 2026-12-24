@@ -45,37 +45,44 @@ function go(id){global.TVXInteractionPlugin.executeAction(action(id));}
 function reload(){global.TVXInteractionPlugin.executeAction("reload:content");}
 function fmtDate(ts){try{var n=Number(ts);return n?new Date(n*1000).toISOString().slice(0,10):"";}catch(e){return "";}}
 
+/* Garante uma única resposta por chamada, mesmo se a TV não disparar onload/onerror/ontimeout. */
+function once(cb,ms){
+ var done=false,t=null;
+ function fin(r){if(done)return;done=true;if(t)clearTimeout(t);cb(r);}
+ t=setTimeout(function(){fin({ok:false,status:0,error:"sem resposta em "+Math.round(ms/1000)+" s"});},ms);
+ return fin;
+}
 function getJson(url,cb,headers){
- var x;
+ var x,fin=once(cb,20000);
  try{
   x=new XMLHttpRequest();x.open("GET",url,true);x.timeout=15000;
   if(headers){for(var h in headers){if(headers.hasOwnProperty(h))x.setRequestHeader(h,headers[h]);}}
   x.onload=function(){
    var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
-   if(x.status===200&&j!==null)return cb({ok:true,json:j,status:200});
-   cb({ok:false,status:x.status,error:"HTTP "+x.status});
+   if(x.status===200&&j!==null)return fin({ok:true,json:j,status:200});
+   fin({ok:false,status:x.status,error:"HTTP "+x.status});
   };
-  x.onerror=function(){cb({ok:false,status:0,error:"sem resposta (rede, certificado ou conteúdo misto)"});};
-  x.ontimeout=function(){cb({ok:false,status:0,error:"tempo esgotado"});};
+  x.onerror=function(){fin({ok:false,status:0,error:"sem resposta (rede, certificado ou conteúdo misto)"});};
+  x.ontimeout=function(){fin({ok:false,status:0,error:"tempo esgotado"});};
   x.send(null);
- }catch(e){cb({ok:false,status:0,error:"XHR indisponível"});}
+ }catch(e){fin({ok:false,status:0,error:"XHR indisponível"});}
 }
 /* POST para o painel com MAC e código nos cabeçalhos. */
 function postJson(url,body,headers,cb){
- var x;
+ var x,fin=once(cb,20000);
  try{
   x=new XMLHttpRequest();x.open("POST",url,true);x.timeout=15000;
   x.setRequestHeader("Content-Type","application/json");
   for(var h in headers){if(headers.hasOwnProperty(h))x.setRequestHeader(h,headers[h]);}
   x.onload=function(){
    var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
-   if(x.status===200&&j!==null)return cb({ok:true,json:j,status:200});
-   cb({ok:false,status:x.status,error:"HTTP "+x.status,json:j});
+   if(x.status===200&&j!==null)return fin({ok:true,json:j,status:200});
+   fin({ok:false,status:x.status,error:"HTTP "+x.status,json:j});
   };
-  x.onerror=function(){cb({ok:false,status:0,error:"sem resposta do painel"});};
-  x.ontimeout=function(){cb({ok:false,status:0,error:"tempo esgotado"});};
+  x.onerror=function(){fin({ok:false,status:0,error:"sem resposta do painel"});};
+  x.ontimeout=function(){fin({ok:false,status:0,error:"tempo esgotado"});};
   x.send(JSON.stringify(body));
- }catch(e){cb({ok:false,status:0,error:"XHR indisponível"});}
+ }catch(e){fin({ok:false,status:0,error:"XHR indisponível"});}
 }
 
 /* 1) Identifica o aparelho no painel. Primeira chamada registra o aparelho como pendente. */
